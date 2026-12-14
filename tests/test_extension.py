@@ -132,19 +132,44 @@ def test_extension(analysis: str) -> None:
         ('alias="external_name"', {"validation_alias": "external_name", "serialization_alias": "external_name"}),
         ('validation_alias="input_name"', {"validation_alias": "input_name"}),
         ('serialization_alias="output_name"', {"serialization_alias": "output_name"}),
-        ('validation_alias="input_name", serialization_alias="output_name"', {"validation_alias": "input_name", "serialization_alias": "output_name"}),
-        ('alias="external_name", validation_alias="input_name"', {"validation_alias": "input_name", "serialization_alias": "external_name"}),
-        ('alias="external_name", serialization_alias="output_name"', {"validation_alias": "external_name", "serialization_alias": "output_name"}),
-        ('alias="external_name", validation_alias="input_name", serialization_alias="output_name"', {"validation_alias": "input_name", "serialization_alias": "output_name"}),
-        ('alias="external_name", validation_alias=None, serialization_alias=None', {"validation_alias": "external_name", "serialization_alias": "external_name"}),
+        (
+            'validation_alias="input_name", serialization_alias="output_name"',
+            {"validation_alias": "input_name", "serialization_alias": "output_name"},
+        ),
+        (
+            'alias="external_name", validation_alias="input_name"',
+            {"validation_alias": "input_name", "serialization_alias": "external_name"},
+        ),
+        (
+            'alias="external_name", serialization_alias="output_name"',
+            {"validation_alias": "external_name", "serialization_alias": "output_name"},
+        ),
+        (
+            'alias="external_name", validation_alias="input_name", serialization_alias="output_name"',
+            {"validation_alias": "input_name", "serialization_alias": "output_name"},
+        ),
+        (
+            'alias="external_name", validation_alias=None, serialization_alias=None',
+            {"validation_alias": "external_name", "serialization_alias": "external_name"},
+        ),
         ('alias=""', {"validation_alias": "", "serialization_alias": ""}),
     ],
 )
-def test_field_aliases(*, analysis: str, annotated: bool, future_annotations: bool, field_arguments: str, expected_aliases: dict[str, str], python_handler: PythonHandler) -> None:
+def test_field_aliases(
+    *,
+    analysis: str,
+    annotated: bool,
+    future_annotations: bool,
+    field_arguments: str,
+    expected_aliases: dict[str, str],
+    python_handler: PythonHandler,
+) -> None:
     """Collect and render effective aliases without changing Python field names."""
     # Direction-specific aliases override the shared alias independently.
     field_call = f'Field(default=1, description="The field description.", {field_arguments})'
-    field_definition = f"internal_name: Annotated[int, {field_call}]" if annotated else f"internal_name: int = {field_call}"
+    field_definition = (
+        f"internal_name: Annotated[int, {field_call}]" if annotated else f"internal_name: int = {field_call}"
+    )
     future_import = "from __future__ import annotations" if future_annotations else ""
     code = f"""
     {future_import}
@@ -173,7 +198,9 @@ def test_field_aliases(*, analysis: str, annotated: bool, future_annotations: bo
         assert str(field.annotation) == "int"
         assert field.value == "1"
         assert field.docstring.value == "The field description."
-        assert {name: metadata[name] for name in ("validation_alias", "serialization_alias") if name in metadata} == expected_aliases
+        assert {
+            name: metadata[name] for name in ("validation_alias", "serialization_alias") if name in metadata
+        } == expected_aliases
         assert "alias" not in metadata["constraints"]
         assert "validation_alias" not in metadata["constraints"]
         assert "serialization_alias" not in metadata["constraints"]
@@ -188,12 +215,18 @@ def test_field_aliases(*, analysis: str, annotated: bool, future_annotations: bo
 
             if not expected_aliases:
                 assert "alias: <code>" not in html
-            elif len(expected_aliases) == 2 and expected_aliases["validation_alias"] == expected_aliases["serialization_alias"]:
-                assert f'alias: <code>{expected_aliases["validation_alias"]}</code>' in html
+            elif (
+                len(expected_aliases) == 2
+                and expected_aliases["validation_alias"] == expected_aliases["serialization_alias"]
+            ):
+                assert f"alias: <code>{expected_aliases['validation_alias']}</code>" in html
                 assert f"{validation_label}:" not in html
                 assert f"{serialization_label}:" not in html
             else:
-                for name, label in (("validation_alias", validation_label), ("serialization_alias", serialization_label)):
+                for name, label in (
+                    ("validation_alias", validation_label),
+                    ("serialization_alias", serialization_label),
+                ):
                     if name in expected_aliases:
                         assert f"{label}: <code>{expected_aliases[name]}</code>" in html
                     else:
@@ -212,17 +245,23 @@ def test_unresolved_field_alias(caplog: pytest.LogCaptureFixture) -> None:
         field: Annotated[int, Field(alias="external_name", validation_alias=input_alias)]
     """
 
-    with caplog.at_level(logging.DEBUG), temporary_visited_package(
-        "unresolved_alias",
-        modules={"__init__.py": code},
-        extensions=Extensions(PydanticExtension()),
-    ) as package:
+    with (
+        caplog.at_level(logging.DEBUG),
+        temporary_visited_package(
+            "unresolved_alias",
+            modules={"__init__.py": code},
+            extensions=Extensions(PydanticExtension()),
+        ) as package,
+    ):
         metadata = package["Model.field"].extra["griffe_pydantic"]
 
         # The known output alias remains available even when the input alias cannot be resolved.
         assert "validation_alias" not in metadata
         assert metadata["serialization_alias"] == "external_name"
-        assert "Could not resolve expression 'input_alias' as a literal for field unresolved_alias.Model.field" in caplog.text
+        assert (
+            "Could not resolve expression 'input_alias' as a literal for field unresolved_alias.Model.field"
+            in caplog.text
+        )
 
 
 @pytest.mark.parametrize("analysis", ["static", "dynamic"])
