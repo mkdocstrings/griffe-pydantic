@@ -46,6 +46,7 @@ plugins:
     handlers:
       python:
         options:
+          docstring_section_style: table
           extensions:
           - griffe_pydantic:
               schema: true
@@ -53,6 +54,10 @@ plugins:
 
 
 See [MkDocs usage in Griffe's documentation](https://mkdocstrings.github.io/griffe/extensions/#in-mkdocs).
+
+Model field sections follow the `docstring_section_style` option: `table` (default), `list`, or `spacy`.
+The table includes each field's name, type, description, and default value.
+Fields without defaults show a *required* marker.
 
 ## Sponsors
 

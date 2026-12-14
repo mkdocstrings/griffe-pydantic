@@ -1,0 +1,117 @@
+{% import "language.html.jinja" as lang with context %}
+
+{% macro field_name(field) %}
+  <code><autoref optional hover identifier="{{ field.path }}">{{ field.name }}</autoref></code>
+  {% set validation_alias = field.extra.griffe_pydantic.get("validation_alias") %}
+  {% set serialization_alias = field.extra.griffe_pydantic.get("serialization_alias") %}
+  {% if validation_alias is not none or serialization_alias is not none %}
+    (
+      {% if validation_alias == serialization_alias %}
+        alias: <code>{{ validation_alias }}</code>
+      {% else %}
+        {%- if validation_alias is not none -%}
+          validation alias: <code>{{ validation_alias }}</code>
+          {% if serialization_alias is not none %}, {% endif %}
+        {%- endif -%}
+        {%- if serialization_alias is not none -%}
+          serialization alias: <code>{{ serialization_alias }}</code>
+        {%- endif -%}
+      {% endif %}
+    )
+  {% endif %}
+{% endmacro %}
+
+{% macro field_type(field) %}
+  {% if field.annotation %}
+    {% with expression = field.annotation %}
+      <code>{% include "expression.html.jinja" with context %}</code>
+    {% endwith %}
+  {% endif %}
+{% endmacro %}
+
+{% macro field_description(field) %}
+  {% if field.docstring %}
+    <div class="doc-md-description">
+      {{ field.docstring.value|convert_markdown(heading_level, html_id, autoref_hook=AutorefsHook(field, config)) }}
+    </div>
+  {% endif %}
+{% endmacro %}
+
+{% macro field_default(field) %}
+  {# Only a missing value marks a required field; empty containers are valid defaults. #}
+  {% if field.value is not none %}
+    {% with expression = field.value %}
+      <code>{% include "expression.html.jinja" with context %}</code>
+    {% endwith %}
+  {% else %}
+    <em>{{ lang.t("required") }}</em>
+  {% endif %}
+{% endmacro %}
+
+{% if config.docstring_section_style == "table" %}
+  {% block table_style scoped %}
+    <p><span class="doc-section-title">Fields:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>{{ lang.t("Name") }}</th>
+          <th>{{ lang.t("Type") }}</th>
+          <th>{{ lang.t("Description") }}</th>
+          <th>{{ lang.t("Default") }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for field in fields.values() %}
+          <tr class="doc-section-item">
+            <td>{{ field_name(field) }}</td>
+            <td>{{ field_type(field) }}</td>
+            <td>{{ field_description(field) }}</td>
+            <td>{{ field_default(field) }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% endblock table_style %}
+{% elif config.docstring_section_style == "list" %}
+  {% block list_style scoped %}
+    <p><span class="doc-section-title">Fields:</span></p>
+    <ul>
+      {% for field in fields.values() %}
+        <li class="doc-section-item field-body">
+          <b>{{ field_name(field) }}</b>
+          ({{ field_type(field) }}, {{ lang.t("default:") }} {{ field_default(field) }})
+          – {{ field_description(field) }}
+        </li>
+      {% endfor %}
+    </ul>
+  {% endblock list_style %}
+{% elif config.docstring_section_style == "spacy" %}
+  {% block spacy_style scoped %}
+    <table>
+      <thead>
+        <tr>
+          <th><span class="doc-section-title">FIELD</span></th>
+          <th><span>{{ lang.t("DESCRIPTION") }}</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for field in fields.values() %}
+          <tr class="doc-section-item">
+            <td>{{ field_name(field) }}</td>
+            <td class="doc-field-details">
+              {{ field_description(field) }}
+              <p>
+                <span class="doc-field-annotation">
+                  <b>{{ lang.t("TYPE:") }}</b> {{ field_type(field) }}
+                </span>
+                <span class="doc-field-default">
+                  <b>{{ lang.t("DEFAULT:") }}</b> {{ field_default(field) }}
+                </span>
+              </p>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% endblock spacy_style %}
+{% endif %}

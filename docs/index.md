@@ -43,6 +43,7 @@ hide:
 ::: model_ext.ExampleModel
     options:
       heading_level: 3
+      docstring_section_style: table
       extensions:
       - griffe_pydantic
       skip_local_inventory: true

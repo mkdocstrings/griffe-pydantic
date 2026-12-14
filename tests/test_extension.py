@@ -21,6 +21,8 @@
 from __future__ import annotations
 
 import logging
+import re
+from html import unescape
 from typing import TYPE_CHECKING
 
 import pytest
@@ -264,6 +266,115 @@ def test_collect_field_metadata(analysis: str, python_handler: PythonHandler) ->
 
         # The model template renders every field annotation.
         python_handler.render(model, python_handler.get_options({}))
+
+
+@pytest.mark.parametrize("analysis", ["static", "dynamic"])
+@pytest.mark.parametrize("style", [None, "table", "list", "spacy"])
+def test_render_field_section(analysis: str, style: str | None, python_handler: PythonHandler) -> None:
+    """Render field descriptions and defaults in the configured section style."""
+    # Include inherited fields, required fields, and defaults that could be mistaken for missing values.
+    code = """
+    from pydantic import BaseModel, Field
+
+    class Parent(BaseModel):
+        inherited: str = Field(default="parent", description="An **inherited** field.")
+
+    class Model(Parent):
+        required: int
+        explicit_required: str = Field(..., description="A required field.")
+        count: int = Field(default=0, description="The **item count**.")
+        enabled: bool = False
+        name: str = ""
+        optional: str | None = None
+        items: list[int] = []
+        mapping: dict[str, int] = {}
+        aliased: str = Field(default="example", validation_alias="input_name", serialization_alias="output_name")
+    """
+    python_handler.env.filters["convert_markdown"] = python_handler.do_convert_markdown
+    section_options = {} if style is None else {"docstring_section_style": style}
+    options = python_handler.get_options({**section_options, "members": False, "show_source": False})
+
+    loader = {"static": temporary_visited_package, "dynamic": temporary_inspected_package}[analysis]
+    with loader(
+        "field_sections",
+        modules={"__init__.py": code},
+        extensions=Extensions(PydanticExtension()),
+        search_sys_path=analysis == "dynamic",
+    ) as package:
+        html = python_handler.render(package["Model"], options)
+
+    # Descriptions use Markdown, and field names retain links and direction-specific aliases.
+    assert "An <strong>inherited</strong> field." in html
+    assert "The <strong>item count</strong>." in html
+    assert '<autoref optional hover identifier="field_sections.Model.count">count</autoref>' in html
+    assert "validation alias: <code>input_name</code>" in html
+    assert "serialization alias: <code>output_name</code>" in html
+
+    # Compare the visible cells so markup changes do not obscure incorrect column contents.
+    if style in {None, "table", "spacy"}:
+        rows = []
+        for row in re.findall(r"<tr[^>]*>(.*?)</tr>", html, flags=re.DOTALL):
+            cells = re.findall(r"<t[dh][^>]*>(.*?)</t[dh]>", row, flags=re.DOTALL)
+            rows.append([" ".join(unescape(re.sub(r"<[^>]+>", "", cell)).split()) for cell in cells])
+
+        if style in {None, "table"}:
+            assert rows[0] == ["Name", "Type", "Description", "Default"]
+            fields = {row[0]: row[1:] for row in rows[1:]}
+            assert fields["inherited"] == ["str", "An inherited field.", "'parent'"]
+            assert fields["required"] == ["int", "", "required"]
+            assert fields["explicit_required"] == ["str", "A required field.", "required"]
+            assert fields["count"] == ["int", "The item count.", "0"]
+            assert fields["enabled"] == ["bool", "", "False"]
+            assert fields["name"] == ["str", "", "''"]
+            assert fields["optional"] == ["str | None", "", "None"]
+            assert fields["items"] == ["list[int]", "", "[]"]
+            assert fields["mapping"] == ["dict[str, int]", "", "{}"]
+        else:
+            assert rows[0] == ["FIELD", "DESCRIPTION"]
+            fields = {row[0]: row[1] for row in rows[1:]}
+            assert fields["count"] == "The item count. TYPE: int DEFAULT: 0"
+            assert fields["required"] == "TYPE: int DEFAULT: required"
+            assert fields["optional"] == "TYPE: str | None DEFAULT: None"
+    else:
+        assert "<table>" not in html
+        assert "<em>required</em>" in html
+
+        # List items keep each field's type and default alongside its name.
+        fields = {}
+        for item in re.findall(r'<li class="doc-section-item field-body">(.*?)</li>', html, flags=re.DOTALL):
+            codes = re.findall(r"<code>(.*?)</code>", item, flags=re.DOTALL)
+            values = [unescape(re.sub(r"<[^>]+>", "", code)) for code in codes]
+            fields[values[0]] = values[1:]
+
+        assert fields["required"] == ["int"]
+        assert fields["count"] == ["int", "0"]
+        assert fields["enabled"] == ["bool", "False"]
+        assert fields["name"] == ["str", "''"]
+        assert fields["optional"] == ["str | None", "None"]
+        assert fields["items"] == ["list[int]", "[]"]
+        assert fields["mapping"] == ["dict[str, int]", "{}"]
+
+
+@pytest.mark.parametrize("style", ["table", "list", "spacy"])
+def test_render_model_without_fields(style: str, python_handler: PythonHandler) -> None:
+    """Omit the field section when a model has no fields."""
+    code = """
+    from pydantic import BaseModel
+
+    class Model(BaseModel):
+        pass
+    """
+
+    with temporary_visited_package(
+        "empty_model",
+        modules={"__init__.py": code},
+        extensions=Extensions(PydanticExtension()),
+    ) as package:
+        options = python_handler.get_options({"docstring_section_style": style})
+        html = python_handler.render(package["Model"], options)
+
+    assert "Fields:" not in html
+    assert "<table>" not in html
 
 
 @pytest.mark.parametrize("analysis", ["static", "dynamic"])

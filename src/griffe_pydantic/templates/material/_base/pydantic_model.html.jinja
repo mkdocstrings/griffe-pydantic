@@ -26,34 +26,7 @@
   {% block fields scoped %}
     {% with fields = class.extra.griffe_pydantic.fields() %}
       {% if fields %}
-        <p>Fields:</p>
-        <ul>
-          {% for name, field in fields.items() %}
-            <li>
-              <code><autoref optional hover identifier="{{ field.path }}">{{ name }}</autoref></code>
-              {% set validation_alias = field.extra.griffe_pydantic.get("validation_alias") %}
-              {% set serialization_alias = field.extra.griffe_pydantic.get("serialization_alias") %}
-              {% if validation_alias is not none or serialization_alias is not none %}
-                (
-                  {% if validation_alias == serialization_alias %}
-                    alias: <code>{{ validation_alias }}</code>
-                  {% else %}
-                    {%- if validation_alias is not none -%}
-                      validation alias: <code>{{ validation_alias }}</code>
-                      {% if serialization_alias is not none %}, {% endif %}
-                    {%- endif -%}
-                    {%- if serialization_alias is not none -%}
-                      serialization alias: <code>{{ serialization_alias }}</code>
-                    {%- endif -%}
-                  {% endif %}
-                )
-              {% endif %}
-              {% with expression = field.annotation %}
-                (<code>{% include "expression.html.jinja" with context %}</code>)
-              {% endwith %}
-            </li>
-          {% endfor %}
-        </ul>
+        {% include "pydantic_fields.html.jinja" with context %}
       {% endif %}
     {% endwith %}
   {% endblock fields %}
