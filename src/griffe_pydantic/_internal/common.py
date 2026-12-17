@@ -54,7 +54,7 @@ def _model_fields(cls: Class) -> dict[str, Attribute]:
         name: attr
         for name, attr in cls.all_members.items()
         if attr.kind is Kind.ATTRIBUTE and "pydantic-field" in attr.labels
-    }  # ty: ignore[invalid-return-type]
+    }  # ty: ignore[invalid-explicit-return]
 
 
 def _model_validators(cls: Class) -> dict[str, Function]:
@@ -62,7 +62,7 @@ def _model_validators(cls: Class) -> dict[str, Function]:
         name: func
         for name, func in cls.all_members.items()
         if func.kind is Kind.FUNCTION and "pydantic-validator" in func.labels
-    }  # ty: ignore[invalid-return-type]
+    }  # ty: ignore[invalid-explicit-return]
 
 
 def _json_schema(model: type[BaseModel]) -> str:
