@@ -1,0 +1,11 @@
+# griffe-pydantic
+
+> Griffe extension for Pydantic.
+
+## Usage
+
+- [Overview](<https://mkdocstrings.github.io/griffe-pydantic/1.4.0/index.md>)
+
+## API
+
+- [API reference](<https://mkdocstrings.github.io/griffe-pydantic/1.4.0/reference/api/index.md>)
