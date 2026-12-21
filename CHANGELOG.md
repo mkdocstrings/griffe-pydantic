@@ -6,6 +6,19 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html).
 
 <!-- insertion marker -->
+## [1.4.0](https://github.com/mkdocstrings/griffe-pydantic/releases/tag/1.4.0) - 2026-12-21
+
+<small>[Compare with 1.3.2](https://github.com/mkdocstrings/griffe-pydantic/compare/1.3.2...1.4.0)</small>
+
+### Features
+
+- Respect docstring section style option ([2902bd7](https://github.com/mkdocstrings/griffe-pydantic/commit/2902bd79d0aa3a0d27611ab2890b9a6de18b4dbd) by Timothée Mazzucotelli). [Issue-21](https://github.com/mkdocstrings/griffe-pydantic/issues/21)
+- Display field validation/serialization aliases ([eae3245](https://github.com/mkdocstrings/griffe-pydantic/commit/eae32452a2bada1a5a54ecc1c0022d43e320fe1a) by Mark Shui Hu). [PR-56](https://github.com/mkdocstrings/griffe-pydantic/pull/56), Co-authored-by: Timothée Mazzucotelli <dev@pawamoy.fr>
+
+### Code Refactoring
+
+- Improve field collection ([474946c](https://github.com/mkdocstrings/griffe-pydantic/commit/474946c661fb4e1bfe808a9da0bceebf22555f6c) by Timothée Mazzucotelli). [Issue-44](https://github.com/mkdocstrings/griffe-pydantic/issues/44)
+
 ## [1.3.2](https://github.com/mkdocstrings/griffe-pydantic/releases/tag/1.3.2) - 2026-10-06
 
 <small>[Compare with 1.3.1](https://github.com/mkdocstrings/griffe-pydantic/compare/1.3.1...1.3.2)</small>
